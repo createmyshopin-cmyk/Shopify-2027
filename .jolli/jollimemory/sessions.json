@@ -1,0 +1,29 @@
+{
+	"version": 1,
+	"sessions": {
+		"a522f552-a54f-478b-a3db-9432b91f4024": {
+			"sessionId": "a522f552-a54f-478b-a3db-9432b91f4024",
+			"transcriptPath": "C:\\Users\\LUMIN ADS\\.claude\\projects\\d--Real-Shopify-app-real-shopify-app\\a522f552-a54f-478b-a3db-9432b91f4024.jsonl",
+			"updatedAt": "2026-07-26T16:37:06.770Z",
+			"source": "claude"
+		},
+		"05a4fad6-be67-4b3e-a249-a4b24818aa4b": {
+			"sessionId": "05a4fad6-be67-4b3e-a249-a4b24818aa4b",
+			"transcriptPath": "C:\\Users\\LUMIN ADS\\.claude\\projects\\d--Real-Shopify-app-real-shopify-app\\05a4fad6-be67-4b3e-a249-a4b24818aa4b.jsonl",
+			"updatedAt": "2026-07-25T20:02:08.876Z",
+			"source": "claude"
+		},
+		"19adc71c-c91a-4e9e-af84-d2e37840e53d": {
+			"sessionId": "19adc71c-c91a-4e9e-af84-d2e37840e53d",
+			"transcriptPath": "C:\\Users\\LUMIN ADS\\.claude\\projects\\D--Real-Shopify-app-real-shopify-app\\19adc71c-c91a-4e9e-af84-d2e37840e53d.jsonl",
+			"updatedAt": "2026-07-27T10:42:03.101Z",
+			"source": "claude"
+		},
+		"f6f4a3aa-94ad-43d8-8398-092d9b54abf8": {
+			"sessionId": "f6f4a3aa-94ad-43d8-8398-092d9b54abf8",
+			"transcriptPath": "C:\\Users\\LUMIN ADS\\.claude\\projects\\d--Real-Shopify-app-real-shopify-app\\f6f4a3aa-94ad-43d8-8398-092d9b54abf8.jsonl",
+			"updatedAt": "2026-07-27T15:56:50.718Z",
+			"source": "claude"
+		}
+	}
+}

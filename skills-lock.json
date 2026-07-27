@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "skills": {
+    "ai-tasks": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ai-tasks/SKILL.md",
+      "computedHash": "f148ab31866c6a56f9bb136a60a2826cc0bf8ff5a7edbd705f8662569bc869be"
+    },
+    "imagekit-integrations": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/imagekit-integrations/SKILL.md",
+      "computedHash": "721024cc1023a67dc79a08fb6a0194cd8840e7d9fb3fcbb808516e15af975350"
+    },
+    "imagekit-sdk-reference": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/imagekit-sdk-reference/SKILL.md",
+      "computedHash": "06a8cf785992dc2822e695229a6e845f0975880951a5a907a0a78df3d82e6387"
+    },
+    "insforge": {
+      "source": "insforge/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/insforge/SKILL.md",
+      "computedHash": "3303041a2e7eaa1bb470eecd29c411fc8ee483e5f04bace2fdc12c9a36075451"
+    },
+    "insforge-cli": {
+      "source": "insforge/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/insforge-cli/SKILL.md",
+      "computedHash": "9357f3146cfdaf34efac0ca451e86a3fde43023e1df71109a723a3f6fc63d5cb"
+    },
+    "insforge-debug": {
+      "source": "insforge/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/insforge-debug/SKILL.md",
+      "computedHash": "75de1a44e5523ea6abe9889775f4797f9fbaebd5a9f4511e75ac8de72da8bec1"
+    },
+    "insforge-integrations": {
+      "source": "insforge/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/insforge-integrations/SKILL.md",
+      "computedHash": "08866a58cbdd2282fcdd2c3bfaeb72f6eadb32f72a1cc467857c5778927c53b3"
+    },
+    "mcp-preflight": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/mcp-preflight/SKILL.md",
+      "computedHash": "c0dd441e3441cd8f9786e9e5409193227f79d5256579fc690c275a8a35664ab1"
+    },
+    "search-assets": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/search-assets/SKILL.md",
+      "computedHash": "83d0c1e2659b645b2b72867f6b44ef31bcb3a29a727a85bae366257f24d1afc1"
+    },
+    "search-docs": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/search-docs/SKILL.md",
+      "computedHash": "42b3c9b45d8eb83e74afb12d32ff05ffe1d4711233f4a9d3ccd5cd8d35d7292c"
+    },
+    "transformation-builder": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/transformation-builder/SKILL.md",
+      "computedHash": "fc642723b4afbc18dc3c14d0536a13b5e74999eed2818001abc55e4eef9fa149"
+    },
+    "upload-files": {
+      "source": "imagekit-developer/skills",
+      "sourceType": "github",
+      "skillPath": "skills/upload-files/SKILL.md",
+      "computedHash": "e79b918198e93fbff7dc02ff47aef9cd08ca972aa1e852f061ed0c9c19e1fd2f"
+    }
+  }
+}
