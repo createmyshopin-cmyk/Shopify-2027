@@ -9,6 +9,7 @@ import type {
   ShopifySectionInput,
   ExtractBriefInput,
   FillSectionInput,
+  ReviewCompositionInput,
 } from '../types';
 import {
   turnPlanSchema,
@@ -17,6 +18,8 @@ import {
   shopifySectionSpecSchema,
   storeBriefSchema,
   sectionContentSchema,
+  compositionReviewSchema,
+  type CompositionReview,
   type TurnPlan,
   type PagePatch,
   type ThemeSpec,
@@ -32,6 +35,8 @@ import {
   shopifySectionSystemPrompt,
   extractBriefSystemPrompt,
   fillSectionSystemPrompt,
+  reviewCompositionSystemPrompt,
+  reviewCompositionUserMessage,
 } from '../prompts';
 import { EMBEDDING_MODEL, EMBEDDING_DIMENSIONS } from '@/lib/sections/config';
 
@@ -483,6 +488,35 @@ export function createOpenRouterProvider(model: string): AIProvider {
       const parsed = sectionContentSchema.safeParse(raw);
       if (!parsed.success) {
         throw new Error('The model returned invalid section content.');
+      }
+      return parsed.data;
+    },
+
+    async reviewComposition(input: ReviewCompositionInput): Promise<CompositionReview> {
+      const text = await createChatCompletion(apiKey, model, {
+        messages: [
+          {
+            role: 'system',
+            content: reviewCompositionSystemPrompt({ brief: input.brief }),
+          },
+          { role: 'user', content: reviewCompositionUserMessage(input.sections) },
+        ],
+        // Low temperature: this is a judgment call, not a creative one.
+        temperature: 0.3,
+        maxTokens: 4096,
+        json: true,
+        abortSignal: input.abortSignal,
+      });
+
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text);
+      } catch {
+        throw new Error('The model returned an invalid composition review.');
+      }
+      const parsed = compositionReviewSchema.safeParse(raw);
+      if (!parsed.success) {
+        throw new Error('The model returned an invalid composition review.');
       }
       return parsed.data;
     },

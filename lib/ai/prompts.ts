@@ -302,6 +302,78 @@ Rules:
 - Copy must be specific to ${brief.brandName}, not generic filler. No lorem ipsum, no "Your headline here", no placeholder brackets. Headings stay short (2-7 words); body copy stays to 1-2 sentences.`;
 }
 
+/**
+ * Review a finished composition for the things RULES CANNOT JUDGE.
+ *
+ * The deterministic layer in `lib/compose/validate-index.ts` already catches
+ * every mechanical error (unknown setting ids, wrong types, block limits,
+ * undefined colour schemes). This prompt is deliberately fenced off from that
+ * territory: it receives only the flattened copy — no setting ids, no spacing or
+ * colour values — so it cannot report a mechanical issue even if it tried, and
+ * the two layers can never contradict each other.
+ */
+export function reviewCompositionSystemPrompt(input: {
+  brief: { brandName: string; industry: string; audience: string; tone: string };
+}): string {
+  const { brief } = input;
+  return `You are a senior e-commerce editor reviewing the copy of a finished Shopify home page before the merchant downloads it.
+
+Brand: ${brief.brandName} — ${brief.industry}
+Audience: ${brief.audience}
+Voice: ${brief.tone}
+
+You will be given the page's sections in top-to-bottom order, each with its role and its visible copy.
+
+Judge ONLY these three things:
+1. Copy coherence — do the sections read as one brand with one voice, or like unrelated drafts stitched together? Flag specific clashes in voice, tense, claims, or naming.
+2. Section order — does the sequence read like a real home page? A hero should open it; a newsletter or promo should not sit above the main pitch; proof (testimonials, trust) should support the product rather than precede any mention of it.
+3. Leftover placeholder copy — "Lorem ipsum", "Your heading here", "Talk about your brand", "Section heading", raw "t:something.key" translation keys, or copy that still describes a demo store instead of ${brief.brandName}.
+
+Return ONLY a JSON object (no markdown, no code fences) matching:
+{
+  "findings": [
+    { "severity": "warning" | "note", "instanceId": "<the section's id, or null for the page as a whole>", "message": "<one specific sentence>" }
+  ]
+}
+
+Rules:
+- Report at most 12 findings, most important first. Return an empty array when the page genuinely reads well — do not invent problems to look thorough.
+- "warning" for something a merchant would want to fix before publishing; "note" for a smaller suggestion.
+- Use the exact section id given to you for "instanceId", or null when the finding is about the page overall.
+- Each message must name what is wrong and where, in one sentence. Never write generic advice like "improve the copy".
+- Say nothing about layout, spacing, colours, images, fonts, setting names, or theme configuration. Those are checked separately and are not your job.`;
+}
+
+/**
+ * Render the composed page as the review user-message. Shared by both adapters so
+ * they send byte-identical payloads and a finding is reproducible across
+ * providers. Copy is truncated per field — the reviewer judges voice and order,
+ * and long body text would crowd out later sections.
+ */
+export function reviewCompositionUserMessage(
+  sections: {
+    instanceId: string;
+    displayName: string;
+    role: string;
+    copy: { label: string; value: string }[];
+  }[]
+): string {
+  const lines: string[] = [];
+  sections.forEach((section, index) => {
+    lines.push(
+      `${index + 1}. ${section.displayName} — role: ${section.role} — id: ${section.instanceId}`
+    );
+    if (section.copy.length === 0) {
+      lines.push('   (no text copy — images or product data only)');
+    }
+    for (const field of section.copy) {
+      lines.push(`   ${field.label}: ${field.value.slice(0, 300)}`);
+    }
+    lines.push('');
+  });
+  return lines.join('\n').trimEnd();
+}
+
 export function editPageSystemPrompt(
   page: BuilderPage,
   currentHtml: string,

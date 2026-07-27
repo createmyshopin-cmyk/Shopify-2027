@@ -31,6 +31,26 @@ interface ComposePanelProps {
   sectionCount?: number;
 }
 
+/** A deterministic finding from `/api/compose/validate`. */
+interface RuleFinding {
+  instanceId: string;
+  sectionType: string;
+  message: string;
+}
+
+/**
+ * The validation result. `errors` block the download because they are mechanical
+ * facts about the theme's schemas; `review` never does, because it is a model's
+ * judgment and a false positive must not trap the user.
+ */
+interface ValidationResult {
+  errors: RuleFinding[];
+  warnings: RuleFinding[];
+  review: { severity: 'warning' | 'note'; instanceId?: string | null; message: string }[];
+  /** True when the AI layer could not run — stated rather than shown as "clean". */
+  reviewSkipped: boolean;
+}
+
 interface ComposeState {
   status: string;
   brief: StoreBrief | null;
@@ -38,6 +58,7 @@ interface ComposeState {
   slots: PreviewSlot[];
   templateJson: string | null;
   error: string | null;
+  validation: ValidationResult | null;
 }
 
 const EMPTY: ComposeState = {
@@ -47,6 +68,7 @@ const EMPTY: ComposeState = {
   slots: [],
   templateJson: null,
   error: null,
+  validation: null,
 };
 
 const EXAMPLES = [
@@ -66,6 +88,8 @@ export default function ComposePanel({
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [isValidating, setIsValidating] = useState(false);
+  const [showReview, setShowReview] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -177,6 +201,68 @@ export default function ComposePanel({
     }
   }, [prompt, projectId, sectionCount]);
 
+  /**
+   * Check the finished composition against the base theme's real section schemas.
+   *
+   * Runs once the composition arrives, so a problem surfaces before the user
+   * clicks download rather than as a failed export. The preview copy is sent
+   * alongside the sections to feed the AI review; a network failure here leaves
+   * `validation` null, which renders as nothing — the export route still gates.
+   */
+  const validateComposition = useCallback(
+    async (sections: ComposedSection[], brief: StoreBrief | null) => {
+      if (sections.length === 0) return;
+      setIsValidating(true);
+      try {
+        const token = await insforge.getHttpClient().getValidAccessToken();
+        const res = await fetch('/api/compose/validate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            sections: sections.map((section) => ({
+              instanceId: section.instanceId,
+              sectionType: section.sectionType,
+              settings: section.settings,
+              blocks: section.blocks,
+            })),
+            brief,
+            preview: sections.map((section) => ({
+              instanceId: section.instanceId,
+              displayName: section.displayName,
+              role: section.role,
+              copy: section.preview,
+            })),
+          }),
+        });
+        if (!res.ok) return;
+        const payload = (await res.json()) as ValidationResult;
+        setState((prev) => ({ ...prev, validation: payload }));
+      } catch {
+        // Advisory feedback — a failure here must not disturb the composition.
+      } finally {
+        setIsValidating(false);
+      }
+    },
+    []
+  );
+
+  // The composition is complete once the template arrives. Keyed on
+  // `templateJson` so it fires exactly once per composition, after every section
+  // has landed in state.
+  useEffect(() => {
+    if (!state.templateJson) return;
+    const sections = state.slots
+      .map((entry) => entry.section)
+      .filter((section): section is ComposedSection => section !== null);
+    void validateComposition(sections, state.brief);
+    // `slots`/`brief` are settled by the time the template arrives; re-running on
+    // their identity would fire a second, redundant request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.templateJson, validateComposition]);
+
   function stop() {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -199,11 +285,21 @@ export default function ComposePanel({
     .map((entry) => entry.section)
     .filter((section): section is ComposedSection => section !== null);
   const imageNotice = composedImageNotice(composed);
+  const blockingErrors = state.validation?.errors ?? [];
+  const ruleWarnings = state.validation?.warnings ?? [];
+  const reviewFindings = state.validation?.review ?? [];
+  /** `instanceId` → the section's Theme Editor name, for labelling findings. */
+  const sectionNames = new Map(
+    state.slots.map((entry) => [entry.slot.instanceId, entry.slot.displayName])
+  );
 
   /**
    * Download the whole Horizon Pro theme with the composed `templates/index.json`
    * written in. Built server-side — the base theme's 608 files live on disk, out
    * of the browser's reach — so the response is the ZIP itself.
+   *
+   * The export route re-runs the deterministic rules itself, so this is not the
+   * only gate — the disabled button is a courtesy, not the enforcement.
    */
   async function downloadTheme() {
     if (composed.length === 0 || isExporting) return;
@@ -377,7 +473,12 @@ export default function ComposePanel({
               </button>
               <button
                 onClick={() => void downloadTheme()}
-                disabled={isExporting}
+                disabled={isExporting || blockingErrors.length > 0}
+                title={
+                  blockingErrors.length > 0
+                    ? 'Fix the schema errors below before downloading.'
+                    : undefined
+                }
                 className="flex h-9 items-center gap-2 rounded-lg bg-[#ff6747] px-3 text-xs font-medium text-white shadow-[0_10px_18px_rgba(255,103,71,0.22)] transition hover:bg-[#f85b3a] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isExporting ? (
@@ -395,6 +496,86 @@ export default function ComposePanel({
               {exportError}
             </p>
           )}
+
+          {isValidating && (
+            <p className="flex items-center gap-2 border-b border-[#f4efec] px-4 py-2.5 text-xs text-[#6b7280]">
+              <Loader2 size={12} strokeWidth={2} className="animate-spin text-[#ff6747]" />
+              Checking the composition against the base theme schemas…
+            </p>
+          )}
+
+          {blockingErrors.length > 0 && (
+            <div className="border-b border-[#f4efec] bg-[#fff4f1] px-4 py-3">
+              <p className="text-xs font-semibold text-[#b4432a]">
+                {blockingErrors.length} schema {blockingErrors.length === 1 ? 'error' : 'errors'} —
+                fix before downloading
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {blockingErrors.slice(0, 8).map((finding, index) => (
+                  <li key={`${finding.instanceId}-${index}`} className="text-xs leading-5 text-[#8c3a24]">
+                    <span className="font-medium">
+                      {sectionNames.get(finding.instanceId) ?? finding.sectionType}
+                    </span>
+                    {' · '}
+                    {finding.message}
+                  </li>
+                ))}
+              </ul>
+              {blockingErrors.length > 8 && (
+                <p className="mt-1.5 text-[11px] text-[#a8664f]">
+                  and {blockingErrors.length - 8} more
+                </p>
+              )}
+            </div>
+          )}
+
+          {(ruleWarnings.length > 0 || reviewFindings.length > 0) && (
+            <div className="border-b border-[#f4efec] bg-[#fffaf0] px-4 py-3">
+              <button
+                onClick={() => setShowReview((prev) => !prev)}
+                className="flex items-center gap-1.5 text-xs font-medium text-[#8a6320] transition hover:text-[#6d4d16]"
+              >
+                <Info size={12} strokeWidth={2} />
+                {ruleWarnings.length + reviewFindings.length} suggestion
+                {ruleWarnings.length + reviewFindings.length === 1 ? '' : 's'}
+                <span className="text-[#a8874a]">{showReview ? '(hide)' : '(show)'}</span>
+              </button>
+              {showReview && (
+                <ul className="mt-2 space-y-1.5">
+                  {ruleWarnings.map((finding, index) => (
+                    <li key={`w-${index}`} className="text-xs leading-5 text-[#8a6320]">
+                      <span className="font-medium">
+                        {sectionNames.get(finding.instanceId) ?? finding.sectionType}
+                      </span>
+                      {' · '}
+                      {finding.message}
+                    </li>
+                  ))}
+                  {reviewFindings.map((finding, index) => (
+                    <li key={`r-${index}`} className="text-xs leading-5 text-[#8a6320]">
+                      {finding.instanceId && (
+                        <span className="font-medium">
+                          {sectionNames.get(finding.instanceId) ?? finding.instanceId}
+                          {' · '}
+                        </span>
+                      )}
+                      {finding.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {state.validation &&
+            blockingErrors.length === 0 &&
+            ruleWarnings.length === 0 &&
+            reviewFindings.length === 0 && (
+              <p className="border-b border-[#f4efec] px-4 py-2.5 text-xs text-[#6b7280]">
+                Validated against the base theme schemas
+                {state.validation.reviewSkipped ? ' (copy review unavailable)' : ''}.
+              </p>
+            )}
 
           <pre className="max-h-80 overflow-auto px-4 py-3 font-mono text-[11px] leading-5 text-[#4b5563]">
             {state.templateJson}

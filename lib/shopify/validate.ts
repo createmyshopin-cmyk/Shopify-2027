@@ -1,3 +1,4 @@
+import { declaredSchemeSettingIds, findColorSchemeGroup } from './color-schemes';
 import type { ThemeBuild, ValidationIssue } from './types';
 
 /**
@@ -42,11 +43,6 @@ function isUnsafePath(path: string): boolean {
   );
 }
 
-interface ColorSchemeGroup {
-  type?: string;
-  definition?: { id?: string }[];
-}
-
 /**
  * Cross-check `config/settings_data.json` against the `color_scheme_group` in
  * `config/settings_schema.json`.
@@ -72,14 +68,10 @@ function validateColorSchemes(build: ThemeBuild): ValidationIssue[] {
   const data = read('config/settings_data.json');
   if (!Array.isArray(schema) || !data || typeof data !== 'object') return [];
 
-  const group = schema
-    .flatMap((entry) => (entry as { settings?: ColorSchemeGroup[] })?.settings ?? [])
-    .find((setting) => setting?.type === 'color_scheme_group');
+  const group = findColorSchemeGroup(schema);
   if (!group) return [];
 
-  const declared = new Set(
-    (group.definition ?? []).map((def) => def.id).filter((id): id is string => Boolean(id))
-  );
+  const declared = declaredSchemeSettingIds(group);
   const schemes = (data as { current?: { color_schemes?: Record<string, { settings?: object }> } })
     .current?.color_schemes;
 

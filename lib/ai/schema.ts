@@ -316,6 +316,29 @@ export const sectionContentSchema = z.object({
 
 export type SectionContent = z.infer<typeof sectionContentSchema>;
 
+/**
+ * One AI judgment about a finished composition. Advisory only — these render as
+ * non-blocking warnings, so a false positive can never stop a download.
+ *
+ * `instanceId` is nullable because a finding about the page as a whole ("the
+ * newsletter sits above the hero") belongs to no single section.
+ */
+export const compositionFindingSchema = z.object({
+  severity: z.enum(['warning', 'note']),
+  /** Which composed section the finding is about, or null for page-level. */
+  instanceId: z.string().max(80).nullish(),
+  message: z.string().min(1).max(300),
+});
+
+export type CompositionFinding = z.infer<typeof compositionFindingSchema>;
+
+/** The model's review of a composed home page. Capped so the UI stays scannable. */
+export const compositionReviewSchema = z.object({
+  findings: z.array(compositionFindingSchema).max(12).default([]),
+});
+
+export type CompositionReview = z.infer<typeof compositionReviewSchema>;
+
 /** Body of a POST to `/api/compose`. */
 export const composeRequestSchema = z.object({
   prompt: z.string().min(3).max(2000),

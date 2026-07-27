@@ -11,6 +11,7 @@ import type {
   ShopifySectionInput,
   ExtractBriefInput,
   FillSectionInput,
+  ReviewCompositionInput,
 } from '../types';
 import {
   turnPlanSchema,
@@ -19,6 +20,8 @@ import {
   shopifySectionSpecSchema,
   storeBriefSchema,
   sectionContentSchema,
+  compositionReviewSchema,
+  type CompositionReview,
   type TurnPlan,
   type PagePatch,
   type ThemeSpec,
@@ -34,6 +37,8 @@ import {
   shopifySectionSystemPrompt,
   extractBriefSystemPrompt,
   fillSectionSystemPrompt,
+  reviewCompositionSystemPrompt,
+  reviewCompositionUserMessage,
 } from '../prompts';
 import { embedTexts } from './openrouter';
 
@@ -395,6 +400,30 @@ export function createGeminiProvider(model: string): AIProvider {
       const parsed = sectionContentSchema.safeParse(raw);
       if (!parsed.success) {
         throw new Error('The model returned invalid section content.');
+      }
+      return parsed.data;
+    },
+
+    async reviewComposition(input: ReviewCompositionInput): Promise<CompositionReview> {
+      const text = await createInteraction(ai, model, {
+        input: reviewCompositionUserMessage(input.sections),
+        systemInstruction: reviewCompositionSystemPrompt({ brief: input.brief }),
+        // Low temperature: this is a judgment call, not a creative one.
+        temperature: 0.3,
+        maxOutputTokens: 4096,
+        json: true,
+        abortSignal: input.abortSignal,
+      });
+
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text);
+      } catch {
+        throw new Error('The model returned an invalid composition review.');
+      }
+      const parsed = compositionReviewSchema.safeParse(raw);
+      if (!parsed.success) {
+        throw new Error('The model returned an invalid composition review.');
       }
       return parsed.data;
     },

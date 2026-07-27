@@ -6,6 +6,7 @@ import type {
   ShopifySectionSpec,
   StoreBrief,
   SectionContent,
+  CompositionReview,
 } from './schema';
 import type { SectionManifest, SectionRole } from '@/lib/sections/types';
 
@@ -109,6 +110,26 @@ export interface FillSectionInput {
   abortSignal?: AbortSignal;
 }
 
+/**
+ * One composed section, flattened to just its visible copy for review. No setting
+ * ids, no spacing or colour values — the reviewer judges the writing and the page
+ * order, and the deterministic validator owns everything mechanical.
+ */
+export interface ReviewSectionInput {
+  instanceId: string;
+  displayName: string;
+  role: SectionRole;
+  /** Rendered copy fields, in the order they appear in the section. */
+  copy: { label: string; value: string }[];
+}
+
+export interface ReviewCompositionInput {
+  brief: StoreBrief;
+  /** The composed sections in top-to-bottom page order. */
+  sections: ReviewSectionInput[];
+  abortSignal?: AbortSignal;
+}
+
 export interface AIProvider {
   /**
    * Decide what to do with the latest user message: reply conversationally and,
@@ -149,4 +170,13 @@ export interface AIProvider {
    * unknown ids are dropped rather than trusted.
    */
   fillSection(input: FillSectionInput): Promise<SectionContent>;
+  /**
+   * Review a finished composition for copy coherence, section order, and leftover
+   * placeholder text — the judgment calls the deterministic validator in
+   * `lib/compose/validate-index.ts` cannot make.
+   *
+   * Advisory only. Callers treat a failure here as "review skipped" rather than an
+   * error, because a broken model must never block a valid export.
+   */
+  reviewComposition(input: ReviewCompositionInput): Promise<CompositionReview>;
 }
